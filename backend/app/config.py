@@ -18,7 +18,17 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
     # --- CORS ---
-    CORS_ORIGINS: list[str] = os.getenv("CORS_ORIGINS", "http://localhost,http://localhost:5173,http://localhost:80").split(",")
+    # Stored as a plain comma-separated string, not list[str]: pydantic-settings
+    # tries to JSON-decode any env var mapped to a list-typed field, which fails
+    # for a simple comma-separated value like "http://a,http://b" (not valid JSON).
+    # Parsed into an actual list via the CORS_ORIGINS property below.
+    CORS_ORIGINS_RAW: str = os.getenv(
+        "CORS_ORIGINS", "http://localhost,http://localhost:5173,http://localhost:80"
+    )
+
+    @property
+    def CORS_ORIGINS(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS_RAW.split(",") if origin.strip()]
 
     # --- Market data ---
     # Base currency used for portfolio totals when converting non-native-currency assets.
